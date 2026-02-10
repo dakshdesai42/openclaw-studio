@@ -2,168 +2,70 @@
 
 Create personal AI agents in minutes - no terminal, no YAML, mobile-first.
 
-## Overview
+## What is scaffolded right now
 
-OpenClaw Studio is a mobile-first web platform that makes OpenClaw accessible to normal users.
+This local MVP scaffold includes:
 
-OpenClaw is powerful but difficult to install and configure today. It often requires:
+- `apps/web`: Next.js App Router frontend with a mobile-first agent creation UI.
+- `apps/api`: Node.js + TypeScript API with template endpoints and permission-safe agent creation.
+- Workspace-level npm setup for running both apps.
 
-- command-line usage
-- Docker familiarity
-- manual configuration files
-- desktop access
-
-OpenClaw Studio removes that friction.
-
-With OpenClaw Studio, anyone can:
-
-- create an AI agent from their phone
-- configure it using forms and toggles
-- connect accounts like Google or GitHub
-- safely run agents without touching code
-
-OpenClaw remains the engine. OpenClaw Studio is the steering wheel.
-
-## Problem Statement
-
-OpenClaw today is:
-
-- developer-only
-- installation heavy
-- not mobile friendly
-- intimidating to non-technical users
-
-Most people want:
-
-1. Download app
-2. Create agent
-3. Tell it what to do
-4. Done
-
-There is no simple onboarding layer. OpenClaw Studio fills that gap.
-
-## Solution
-
-OpenClaw Studio provides:
-
-- a mobile-first UI
-- one-click agent creation
-- no YAML, no CLI
-- safe defaults
-- visual permissions
-- prebuilt agent templates
-
-Users never directly touch OpenClaw internals.
-
-## Core Features
-
-### 1. Mobile-First Agent Creation
-
-Create an agent in under 60 seconds:
-
-- Name your agent
-- Pick a template (Email, Research, Calendar, Custom)
-- Toggle abilities (read, write, notify)
-- Connect accounts
-- Launch
-
-### 2. Visual Permissions System
-
-Every agent has explicit permissions (example scopes):
-
-- Read emails
-- Draft replies
-- Access calendar
-- Search the web
-
-Dangerous abilities are disabled by default.
-
-### 3. Templates for Non-Technical Users
-
-Example templates:
-
-- Inbox Summarizer
-- Study Assistant
-- Research Agent
-- Daily Planner
-
-Templates generate a secure OpenClaw config automatically.
-
-### 4. No Installation Required
-
-- Progressive Web App (PWA)
-- Works on iOS, Android, desktop
-- Optional Install to Home Screen
-
-### 5. Secure by Design
-
-- No shell access
-- No filesystem access
-- No arbitrary network calls
-- Per-agent sandboxing
-- Full audit logs
-- Advanced mode is opt-in
-
-## Architecture
+## Project structure
 
 ```text
-User (Mobile / Web)
-        |
-        v
-OpenClaw Studio UI (PWA)
-        |
-        v
-Studio Backend (API + Auth)
-        |
-        v
-OpenClaw Runtime (Sandboxed Containers)
+openclaw-studio/
+  apps/
+    web/     # Next.js + Tailwind + Framer Motion
+    api/     # Express + Zod API
 ```
 
-- Users interact only with Studio
-- Studio translates UI actions to OpenClaw actions
-- OpenClaw is never exposed directly to the public
+## Quick start
 
-## Security Model
+1. Install dependencies from the repo root:
 
-| Layer | Protection |
-| --- | --- |
-| UI | Auth + rate limits |
-| Backend | Policy validation |
-| Runtime | Container sandbox |
-| Skills | Allowlist only |
-| Secrets | Isolated per agent |
+```bash
+npm install
+```
 
-No agent can exceed its declared permissions.
+2. Run the frontend:
 
-## Initial Tech Stack
+```bash
+npm run dev:web
+```
 
-### Frontend
+3. Run the API in another terminal:
 
-- Next.js (App Router)
-- Tailwind CSS
-- PWA support
-- Framer Motion
+```bash
+npm run dev:api
+```
 
-### Backend
+- Web default: `http://localhost:3000`
+- API default: `http://localhost:4000`
 
-- Node.js + TypeScript
-- PostgreSQL
-- Redis (job queue)
-- OAuth (Google / GitHub)
+## Initial API endpoints
 
-### Runtime
+- `GET /health`
+- `GET /v1/templates`
+- `POST /v1/agents`
+- `GET /v1/agents`
 
-- OpenClaw in Docker containers
-- One container per agent (MVP)
-- Shared pool with isolation later
+### `POST /v1/agents` body
 
-## MVP Scope (Phase 1)
+```json
+{
+  "name": "My Agent",
+  "templateId": "inbox-summarizer",
+  "permissions": ["read_emails", "draft_replies"],
+  "advancedMode": false
+}
+```
 
-Included:
+Dangerous permissions are blocked unless `advancedMode` is `true`.
 
-- User authentication
-- Agent creation UI
-- 3 templates
-- Permission toggles
-- OpenClaw runtime integration
-- Logs and history
+## Next build steps
+
+- Add authentication (OAuth + user accounts)
+- Persist agents in PostgreSQL
+- Add Redis-backed runtime job queue
+- Integrate OpenClaw runtime launch pipeline
+- Add logs/history UI with real API wiring

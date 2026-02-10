@@ -1,0 +1,10 @@
+{
+  "name": "OpenClaw Studio",
+  "short_name": "OpenClaw",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#020617",
+  "theme_color": "#16a34a",
+  "description": "Mobile-first AI agent creator",
+  "icons": []
+}
