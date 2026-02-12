@@ -1,9 +1,25 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { Providers } from "./providers";
+import { ServiceWorkerRegister } from "./sw-register";
 
 export const metadata: Metadata = {
   title: "OpenClaw Studio",
-  description: "Create personal AI agents in minutes."
+  description: "Create personal AI agents in minutes.",
+  manifest: "/manifest.webmanifest",
+  icons: {
+    icon: "/icon.svg",
+    apple: "/icon.svg"
+  },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "OpenClaw"
+  }
+};
+
+export const viewport: Viewport = {
+  themeColor: "#ef4444"
 };
 
 export default function RootLayout({
@@ -13,7 +29,12 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <Providers>
+          <ServiceWorkerRegister />
+          {children}
+        </Providers>
+      </body>
     </html>
   );
 }

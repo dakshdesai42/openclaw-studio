@@ -4,12 +4,14 @@
   "version": "0.1.0",
   "workspaces": [
     "apps/web",
-    "apps/api"
+    "apps/api",
+    "packages/types"
   ],
   "scripts": {
     "dev:web": "npm run dev --workspace @openclaw-studio/web",
     "dev:api": "npm run dev --workspace @openclaw-studio/api",
-    "build": "npm run build --workspace @openclaw-studio/web && npm run build --workspace @openclaw-studio/api"
+    "dev:worker": "npm run dev:worker --workspace @openclaw-studio/api",
+    "build": "npm run build --workspace @openclaw-studio/types && npm run build --workspace @openclaw-studio/web && npm run build --workspace @openclaw-studio/api"
   },
   "engines": {
     "node": ">=20.0.0"

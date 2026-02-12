@@ -3,10 +3,10 @@
 @tailwind utilities;
 
 :root {
-  --bg-1: #020617;
-  --bg-2: #14532d;
-  --card: rgba(15, 23, 42, 0.75);
-  --text: #e2e8f0;
+  --bg-1: #09090b;
+  --bg-2: #450a0a;
+  --card: rgba(28, 10, 12, 0.78);
+  --text: #f1f5f9;
   --muted: #94a3b8;
 }
 
@@ -16,23 +16,94 @@
 
 body {
   margin: 0;
-  min-height: 100vh;
+  min-height: 100dvh;
   color: var(--text);
   background:
-    radial-gradient(circle at 20% 10%, rgba(34, 197, 94, 0.22), transparent 35%),
-    radial-gradient(circle at 80% 80%, rgba(20, 184, 166, 0.18), transparent 40%),
+    radial-gradient(circle at 20% 10%, rgba(239, 68, 68, 0.26), transparent 35%),
+    radial-gradient(circle at 80% 80%, rgba(190, 24, 93, 0.18), transparent 40%),
     linear-gradient(160deg, var(--bg-1), var(--bg-2));
-  font-family: "Avenir Next", "Segoe UI", sans-serif;
+  background-attachment: fixed;
+  font-family: "Inter", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 main {
-  width: min(980px, 92vw);
+  width: min(720px, 92vw);
   margin: 2rem auto;
+  padding-bottom: 3rem;
 }
 
 .card {
   background: var(--card);
-  border: 1px solid rgba(148, 163, 184, 0.2);
-  backdrop-filter: blur(8px);
-  border-radius: 18px;
+  border: 1px solid rgba(248, 113, 113, 0.18);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-radius: 20px;
+  box-shadow:
+    0 0 0 1px rgba(248, 113, 113, 0.06),
+    0 4px 24px rgba(0, 0, 0, 0.35);
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  transition: all 0.2s ease;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: rgba(239, 68, 68, 0.6) !important;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15);
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.25);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.4);
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in {
+  animation: fadeInUp 0.4s ease both;
+}
+
+@keyframes pulseGlow {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+.animate-pulse-glow {
+  animation: pulseGlow 2s ease-in-out infinite;
+}
+
+::selection {
+  background: rgba(239, 68, 68, 0.3);
+  color: #fff;
 }

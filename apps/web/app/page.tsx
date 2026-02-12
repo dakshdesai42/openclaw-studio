@@ -1,183 +1,160 @@
 "use client";
 
-import { motion } from "framer-motion";
-import { useMemo, useState } from "react";
-
-type Template = {
-  id: string;
-  name: string;
-  description: string;
-  defaultPermissions: string[];
-};
-
-const templates: Template[] = [
-  {
-    id: "inbox-summarizer",
-    name: "Inbox Summarizer",
-    description: "Summarize email threads and draft safe replies.",
-    defaultPermissions: ["read_emails", "draft_replies", "send_notifications"]
-  },
-  {
-    id: "study-assistant",
-    name: "Study Assistant",
-    description: "Build focused study plans and topic reviews.",
-    defaultPermissions: ["web_search", "send_notifications"]
-  },
-  {
-    id: "daily-planner",
-    name: "Daily Planner",
-    description: "Organize priorities and create day plans.",
-    defaultPermissions: ["calendar_read", "calendar_write", "send_notifications"]
-  }
-];
-
-const permissionCatalog = [
-  { id: "read_emails", label: "Read emails", risky: false },
-  { id: "draft_replies", label: "Draft replies", risky: false },
-  { id: "calendar_read", label: "Access calendar", risky: false },
-  { id: "calendar_write", label: "Edit calendar", risky: true },
-  { id: "web_search", label: "Search web", risky: false },
-  { id: "send_notifications", label: "Send notifications", risky: false }
-];
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { AgentForm } from "../components/AgentForm";
+import { AgentList } from "../components/AgentList";
+import { apiFetch, apiHeaders } from "../lib/api";
+import { dangerousPermissionIds, fallbackTemplates, permissionCatalog } from "../lib/constants";
+import type { Agent, AgentTemplate } from "../lib/types";
 
 export default function Home() {
   const [agentName, setAgentName] = useState("My Agent");
-  const [templateId, setTemplateId] = useState(templates[0].id);
+  const [availableTemplates, setAvailableTemplates] = useState<AgentTemplate[]>(fallbackTemplates);
+  const [templateId, setTemplateId] = useState(fallbackTemplates[0].id);
+  const [advancedMode, setAdvancedMode] = useState(false);
+  const [permissions, setPermissions] = useState<string[]>(fallbackTemplates[0].defaultPermissions);
+
+  const [isLoadingTemplates, setIsLoadingTemplates] = useState(true);
+  const [isLaunching, setIsLaunching] = useState(false);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [agents, setAgents] = useState<Agent[]>([]);
+  const [isLoadingAgents, setIsLoadingAgents] = useState(true);
+
   const selected = useMemo(
-    () => templates.find((item) => item.id === templateId) ?? templates[0],
-    [templateId]
+    () => availableTemplates.find((item) => item.id === templateId) ?? availableTemplates[0],
+    [availableTemplates, templateId]
   );
 
-  const [permissions, setPermissions] = useState<string[]>(selected.defaultPermissions);
+  const loadAgents = useCallback(async () => {
+    try {
+      const response = await apiFetch("/v1/agents");
+      if (!response.ok) {
+        throw new Error("Failed to load agents");
+      }
+      const payload = (await response.json()) as { agents: Agent[] };
+      setAgents(payload.agents);
+    } catch {
+      setErrorMessage((current) => current ?? "Could not load agents from API.");
+    } finally {
+      setIsLoadingAgents(false);
+    }
+  }, []);
 
-  const togglePermission = (id: string) => {
-    setPermissions((prev) =>
-      prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id]
-    );
+  useEffect(() => {
+    const loadTemplates = async () => {
+      try {
+        const response = await apiFetch("/v1/templates");
+        if (!response.ok) {
+          throw new Error("Template load failed");
+        }
+
+        const payload = (await response.json()) as { templates: AgentTemplate[] };
+        if (payload.templates.length > 0) {
+          setAvailableTemplates(payload.templates);
+          setTemplateId(payload.templates[0].id);
+          setPermissions(payload.templates[0].defaultPermissions);
+        }
+      } catch {
+        setErrorMessage("Could not load templates from API. Using local fallback templates.");
+      } finally {
+        setIsLoadingTemplates(false);
+      }
+    };
+
+    void loadTemplates();
+    void loadAgents();
+  }, [loadAgents]);
+
+  const hasTransitionalAgents = agents.some(
+    (agent) => agent.status === "created" || agent.status === "starting"
+  );
+
+  useEffect(() => {
+    if (!hasTransitionalAgents) {
+      return;
+    }
+
+    const interval = setInterval(() => {
+      void loadAgents();
+    }, 2500);
+
+    return () => clearInterval(interval);
+  }, [hasTransitionalAgents, loadAgents]);
+
+  const launchAgent = async () => {
+    setStatusMessage(null);
+    setErrorMessage(null);
+
+    const trimmedName = agentName.trim();
+    if (trimmedName.length < 2) {
+      setErrorMessage("Agent name must be at least 2 characters.");
+      return;
+    }
+    if (permissions.length === 0) {
+      setErrorMessage("Select at least one permission.");
+      return;
+    }
+
+    setIsLaunching(true);
+    try {
+      const response = await apiFetch("/v1/agents", {
+        method: "POST",
+        headers: await apiHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify({
+          name: trimmedName,
+          templateId: selected.id,
+          permissions,
+          advancedMode
+        })
+      });
+
+      const payload = (await response.json()) as { error?: string; agent?: Agent };
+      if (!response.ok) {
+        setErrorMessage(payload.error ?? "Agent launch failed.");
+        return;
+      }
+
+      setStatusMessage(`Agent created: ${payload.agent?.name ?? "unknown"}`);
+      await loadAgents();
+    } catch {
+      setErrorMessage("Could not connect to API. Make sure backend is running on port 4000.");
+    } finally {
+      setIsLaunching(false);
+    }
   };
 
   return (
     <main>
-      <motion.section
-        className="card"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.45 }}
-        style={{ padding: "1.25rem" }}
-      >
-        <h1 style={{ marginTop: 0, fontSize: "1.7rem" }}>OpenClaw Studio</h1>
-        <p style={{ color: "var(--muted)", marginTop: "0.3rem" }}>
-          Create a mobile-first AI agent with safe defaults in under a minute.
-        </p>
+      <AgentForm
+        agentName={agentName}
+        templateId={templateId}
+        availableTemplates={availableTemplates}
+        permissions={permissions}
+        advancedMode={advancedMode}
+        isLoadingTemplates={isLoadingTemplates}
+        isLaunching={isLaunching}
+        statusMessage={statusMessage}
+        errorMessage={errorMessage}
+        dangerousSelectedCount={permissions.filter((permission) => dangerousPermissionIds.has(permission)).length}
+        selectedTemplate={selected}
+        permissionCatalog={permissionCatalog}
+        onAgentNameChange={setAgentName}
+        onTemplateChange={(nextId) => {
+          setTemplateId(nextId);
+          const next = availableTemplates.find((template) => template.id === nextId) ?? availableTemplates[0];
+          setPermissions(next.defaultPermissions);
+        }}
+        onTogglePermission={(id) => {
+          setPermissions((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
+        }}
+        onAdvancedModeChange={setAdvancedMode}
+        onLaunch={() => {
+          void launchAgent();
+        }}
+      />
 
-        <div style={{ display: "grid", gap: "0.9rem", marginTop: "1.2rem" }}>
-          <label>
-            <span>Agent name</span>
-            <input
-              value={agentName}
-              onChange={(e) => setAgentName(e.target.value)}
-              style={inputStyle}
-            />
-          </label>
-
-          <label>
-            <span>Template</span>
-            <select
-              value={templateId}
-              onChange={(e) => {
-                const nextId = e.target.value;
-                setTemplateId(nextId);
-                const next = templates.find((t) => t.id === nextId) ?? templates[0];
-                setPermissions(next.defaultPermissions);
-              }}
-              style={inputStyle}
-            >
-              {templates.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-
-        <div style={{ marginTop: "1rem" }}>
-          <strong>{selected.name}</strong>
-          <p style={{ marginTop: "0.2rem", color: "var(--muted)" }}>{selected.description}</p>
-        </div>
-
-        <section style={{ marginTop: "1rem" }}>
-          <h2 style={{ fontSize: "1rem" }}>Permissions</h2>
-          <div style={{ display: "grid", gap: "0.5rem" }}>
-            {permissionCatalog.map((perm) => {
-              const enabled = permissions.includes(perm.id);
-              return (
-                <button
-                  key={perm.id}
-                  type="button"
-                  onClick={() => togglePermission(perm.id)}
-                  style={{
-                    ...permissionButton,
-                    borderColor: enabled ? "#22c55e" : "rgba(148,163,184,.4)",
-                    background: enabled ? "rgba(34,197,94,.15)" : "transparent"
-                  }}
-                >
-                  <span>{perm.label}</span>
-                  <small style={{ color: perm.risky ? "#f59e0b" : "#94a3b8" }}>
-                    {perm.risky ? "advanced" : "safe"}
-                  </small>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-
-        <motion.button
-          whileTap={{ scale: 0.98 }}
-          style={launchButton}
-          onClick={() => {
-            window.alert(
-              `Launching ${agentName} with ${selected.name} template and ${permissions.length} permissions.`
-            );
-          }}
-        >
-          Launch Agent
-        </motion.button>
-      </motion.section>
+      <AgentList agents={agents} isLoadingAgents={isLoadingAgents} />
     </main>
   );
 }
-
-const inputStyle: React.CSSProperties = {
-  marginTop: "0.4rem",
-  width: "100%",
-  background: "rgba(2,6,23,.65)",
-  color: "#e2e8f0",
-  border: "1px solid rgba(148,163,184,.45)",
-  borderRadius: "10px",
-  padding: "0.7rem"
-};
-
-const permissionButton: React.CSSProperties = {
-  width: "100%",
-  textAlign: "left",
-  display: "flex",
-  justifyContent: "space-between",
-  alignItems: "center",
-  border: "1px solid",
-  borderRadius: "12px",
-  color: "#e2e8f0",
-  padding: "0.7rem 0.9rem"
-};
-
-const launchButton: React.CSSProperties = {
-  marginTop: "1.2rem",
-  width: "100%",
-  border: "none",
-  borderRadius: "12px",
-  padding: "0.85rem 1rem",
-  fontWeight: 700,
-  color: "#052e16",
-  background: "linear-gradient(90deg, #86efac, #34d399)",
-  cursor: "pointer"
-};

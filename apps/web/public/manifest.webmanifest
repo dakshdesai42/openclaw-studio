@@ -2,9 +2,22 @@
   "name": "OpenClaw Studio",
   "short_name": "OpenClaw",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#020617",
-  "theme_color": "#16a34a",
+  "theme_color": "#ef4444",
   "description": "Mobile-first AI agent creator",
-  "icons": []
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "/icon-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
 }

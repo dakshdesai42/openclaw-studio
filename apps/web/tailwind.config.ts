@@ -1,14 +1,18 @@
 import type { Config } from "tailwindcss";
 
 const config: Config = {
-  content: ["./app/**/*.{js,ts,jsx,tsx}"],
+  content: ["./app/**/*.{js,ts,jsx,tsx}", "./components/**/*.{js,ts,jsx,tsx}"],
   theme: {
     extend: {
       colors: {
-        surface: "#0f172a",
-        ink: "#e2e8f0",
-        accent: "#22c55e",
-        accentSoft: "#86efac"
+        surface: "#1f0a0d",
+        ink: "#ffe4e6",
+        accent: "#ef4444",
+        "accent-soft": "#fda4af"
+      },
+      borderRadius: {
+        "2xl": "1rem",
+        "3xl": "1.25rem"
       }
     }
   },
